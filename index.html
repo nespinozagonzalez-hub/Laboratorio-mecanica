@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio de mecánicas</title>
+<meta name="claude:search" content="Laboratorio interactivo para probar tres mecánicas de juego simplificadas: draft, colocación de trabajadores y gestión de recursos con construcción de motor. Cada minisimulación tiene reglas visibles, variables que se pueden cambiar, un registro de decisiones y un panel final para valorar y comparar la experiencia del jugador. Recurso de posgrado sobre juego y aprendizaje, con tableros de fichas de colores, tarjetas y barras comparativas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1d1e);--ink:light-dark(#122728,#e6f0ef);--soft:light-dark(#4d6364,#a9bdbc);
+--panel:light-dark(#f2f6f5,#132a2b);--line:light-dark(#d5e1df,#24403f);
+--teal:#0f4c4d;--teal2:light-dark(#11706f,#3bb3a8);--coral:#ff5a3c;--sun:#f5b301;--blue:light-dark(#2f5fd0,#6f93ff);
+--head:light-dark(#0f4c4d,#0a3637);--on:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,system-ui,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(22px,3vw,30px);font-weight:800}
+h3{font-size:18px;font-weight:600}
+p{margin:.4em 0}
+a{color:var(--teal2)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--head);color:var(--on);padding-bottom:0}
+header .kick{font-size:15px;opacity:.85;margin:0 0 10px}
+header .lead{font-size:18px;max-width:62ch;margin:12px 0 0;opacity:.95}
+.mda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 0}
+.mda div{background:rgba(255,255,255,.09);border-radius:12px;padding:12px 14px}
+.mda b{display:block;font-family:Sora,sans-serif;font-size:15px;color:#ffd27a}
+.mda span{font-size:15px;opacity:.92}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:22px}
+nav.tabs a{flex:none;color:var(--on);text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:700;min-height:44px;opacity:.85}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+section.lab{display:none}section.lab.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:clamp(14px,2.4vw,28px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.labhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.labhead p{color:var(--soft);margin:0;max-width:70ch}
+.card{background:var(--panel);border-radius:16px;padding:16px}
+.card+.card{margin-top:14px}
+.card h3{margin-bottom:8px}
+.rules{margin:0;padding-left:20px}.rules li{margin:4px 0}
+.var{margin:12px 0 0}.var>span{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--teal2);border-color:var(--teal2);color:#fff}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+.btn{border:0;border-radius:12px;padding:10px 18px;min-height:44px;font-weight:700;background:var(--coral);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.status{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-weight:700;margin-bottom:12px}
+.pill{background:var(--panel);border-radius:999px;padding:4px 12px;font-size:15px}
+.board{background:var(--panel);border-radius:18px;padding:clamp(12px,2vw,20px)}
+.hand{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+.tile{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;width:92px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;transition:transform .12s}
+.tile:hover:not(:disabled){transform:translateY(-3px);border-color:var(--coral)}
+.tile:disabled{cursor:default}
+.tile small{color:var(--soft);font-size:13px}
+.players{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:560px){.players{grid-template-columns:minmax(0,1fr)}}
+.pl{background:var(--bg);border-radius:14px;padding:10px 12px;border-top:6px solid var(--c)}
+.pl h4{margin:0 0 4px;font-size:15px;font-family:Sora,sans-serif}
+.pl .big{font-size:26px;font-family:Sora,sans-serif;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:30px}
+.log{max-height:340px;overflow:auto;margin:0;padding:0;list-style:none;font-size:15px}
+.log li{padding:7px 0;border-bottom:1px solid var(--line)}
+.log li b{color:var(--teal2)}
+.spaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.spaces{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.space{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px;text-align:left;min-height:118px;display:flex;flex-direction:column;gap:4px}
+.space:hover:not(:disabled){border-color:var(--coral)}
+.space:disabled{cursor:not-allowed}
+.space.blk{opacity:.55}
+.space.wide{grid-column:1/-1;min-height:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px}.space.wide .meeples{margin-top:0;margin-left:auto}
+.space b{font-family:Sora,sans-serif}
+.space small{color:var(--soft);font-size:14px;line-height:1.35}
+.meeples{display:flex;gap:4px;margin-top:auto;min-height:22px}
+.mp{width:20px;height:20px;border-radius:50% 50% 4px 4px;background:var(--c);display:inline-block}
+.res{display:flex;gap:10px;flex-wrap:wrap;font-size:15px}
+.bar{height:12px;background:var(--line);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);border-radius:8px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:6px}
+.spark i{flex:1;background:var(--c);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.event{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:14px;padding:12px 14px;border-left:6px solid var(--sun);margin-bottom:12px}
+.event b{font-family:Sora,sans-serif}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.act{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:12px;text-align:left;min-height:72px}
+.act:hover:not(:disabled){border-color:var(--coral)}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.act b{display:block;font-family:Sora,sans-serif}
+.act small{color:var(--soft);font-size:14px}
+.final{background:var(--teal);color:#fff;border-radius:16px;padding:16px 18px;margin-top:14px}
+.final h3{color:#ffd27a}
+.final .btn{margin-top:10px}
+.final p{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft)}
+.dims{display:grid;gap:12px}
+.dim{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.dim p{grid-column:1/-1;margin:0;font-size:14px;color:var(--soft)}
+.rate{display:flex;gap:4px}
+.rate button{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.rate button[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:#fff}
+textarea,select{font:inherit;font-size:16px;width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink)}
+select{min-height:44px}
+.cmp{display:grid;gap:10px;margin-top:12px}
+.cmprow{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.cmprow .bars{display:grid;gap:4px}
+.diff{margin:10px 0 0;padding-left:20px}
+.qs{margin:0;padding-left:20px}.qs li{margin:6px 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.two{grid-template-columns:minmax(0,1fr)}}
+.empty{color:var(--soft);font-style:italic}
+footer.band{background:var(--panel);font-size:15px;color:var(--soft);margin-top:30px}
+footer h3{color:var(--ink);margin-bottom:6px}
+footer ul{margin:4px 0 12px;padding-left:20px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:9}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+.dlg>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;max-width:420px;width:100%}
+.dlg .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+.scroll{overflow-x:auto}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <p class="kick">Módulo 3 · Tema 2 · Abordajes teóricos y tendencias actuales del juego</p>
+  <h1>Laboratorio de mecánicas</h1>
+  <p class="lead">Juega una partida corta, cambia una sola regla y vuelve a jugar. Luego compara en el panel de reflexión qué le pasó a la experiencia del jugador.</p>
+  <div class="mda">
+   <div><b>Mecánica</b><span>La regla que cambias: cuántas cartas, quién bloquea, qué información se ve.</span></div>
+   <div><b>Dinámica</b><span>Lo que ocurre cuando los jugadores usan esa regla durante la partida.</span></div>
+   <div><b>Experiencia</b><span>Lo que el jugador siente, decide y aprende a partir de esa dinámica.</span></div>
+  </div>
+  <nav class="tabs" aria-label="Secciones del laboratorio">
+   <a href="#draft" data-t="draft">1. Draft</a>
+   <a href="#trabajadores" data-t="trabajadores">2. Colocación de trabajadores</a>
+   <a href="#recursos" data-t="recursos">3. Gestión de recursos</a>
+   <a href="#reflexion" data-t="reflexion">4. Registro y reflexión</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+<!-- DRAFT -->
+<section class="lab band" id="s-draft">
+ <div class="wrap">
+  <div class="labhead"><h2>Draft: elegir y pasar</h2><p>Cada jugador elige una ficha de su mano y pasa el resto. Fíjate en lo que dejas pasar, no solo en lo que eliges.</p></div>
+  <div class="grid">
+   <div>
+    <div class="board" id="d-board"></div>
+   </div>
+   <aside>
+    <div class="card"><h3>Reglas visibles</h3><ul class="rules" id="d-rules"></ul></div>
+    <div class="card"><h3>Variables</h3><div id="d-vars"></div><p class="note">Cambiar una variable inicia una partida nueva.</p></div>
+    <div class="card"><h3>Registro de elecciones</h3><ol class="log" id="d-log"></ol></div>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<!-- TRABAJADORES -->
+<section class="lab band" id="s-trabajadores">
+ <div class="wrap">
+  <div class="labhead"><h2>Colocación de trabajadores</h2><p>Por turnos, cada jugador ocupa un espacio de acción con un trabajador. Si otro llega antes, ese espacio puede quedar bloqueado para ti.</p></div>
+  <div class="grid">
+   <div><div class="board" id="w-board"></div></div>
+   <aside>
+    <div class="card"><h3>Reglas visibles</h3><ul class="rules" id="w-rules"></ul></div>
+    <div class="card"><h3>Variables</h3><div id="w-vars"></div><p class="note">Cambiar una variable inicia una partida nueva.</p></div>
+    <div class="card"><h3>Registro de elecciones</h3><ol class="log" id="w-log"></ol></div>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<!-- RECURSOS -->
+<section class="lab band" id="s-recursos">
+ <div class="wrap">
+  <div class="labhead"><h2>Gestión de recursos y construcción de motor</h2><p>Cada turno recibes energía. Puedes invertirla en talleres que producen más en el futuro o gastarla ahora en obras que dan puntos. Dos bots juegan con los mismos eventos, cada uno con una estrategia fija.</p></div>
+  <div class="grid">
+   <div><div class="board" id="r-board"></div></div>
+   <aside>
+    <div class="card"><h3>Reglas visibles</h3><ul class="rules" id="r-rules"></ul></div>
+    <div class="card"><h3>Variables</h3><div id="r-vars"></div><p class="note">Cambiar una variable inicia una partida nueva.</p></div>
+    <div class="card"><h3>Registro de elecciones</h3><ol class="log" id="r-log"></ol></div>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<!-- REFLEXION -->
+<section class="lab band" id="s-reflexion">
+ <div class="wrap">
+  <div class="labhead"><h2>Registro y reflexión</h2><p>Cada partida terminada queda guardada aquí con sus variables. Valora la experiencia en seis dimensiones y compara dos partidas para ver qué cambió.</p></div>
+  <div class="card">
+   <h3>Partidas jugadas</h3>
+   <div class="scroll" id="f-table"></div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+   <div class="card">
+    <h3>Valorar una partida</h3>
+    <label for="f-sel" class="note" style="display:block;margin:0 0 6px">Partida</label>
+    <select id="f-sel"></select>
+    <div class="dims" id="f-dims" style="margin-top:14px"></div>
+    <label for="f-note" style="display:block;font-weight:700;margin:14px 0 6px">Evidencia y notas de esta partida</label>
+    <textarea id="f-note" rows="4" placeholder="Qué decidiste, qué información tenías, dónde sentiste tensión, qué harías distinto."></textarea>
+   </div>
+   <div>
+    <div class="card">
+     <h3>Comparar dos partidas</h3>
+     <div class="two">
+      <div><label for="f-a" class="note" style="display:block;margin:0 0 6px">Partida A</label><select id="f-a"></select></div>
+      <div><label for="f-b" class="note" style="display:block;margin:0 0 6px">Partida B</label><select id="f-b"></select></div>
+     </div>
+     <div id="f-cmp"></div>
+    </div>
+    <div class="card">
+     <h3>Preguntas para el análisis</h3>
+     <ol class="qs">
+      <li>¿Qué decisiones significativas tomaste y con qué información las tomaste?</li>
+      <li>¿Qué tensión o interacción produjo el sistema? ¿Cuándo apareció?</li>
+      <li>Al cambiar reglas, recursos, información o condición de victoria, ¿qué dinámica apareció o desapareció?</li>
+      <li>¿Qué principio del juego se fortalece o se debilita con esa mecánica: agencia, incertidumbre, retroalimentación?</li>
+      <li>¿En qué contexto educativo, organizacional o social sería pertinente esta mecánica, y cuáles serían sus límites?</li>
+     </ol>
+     <p class="note">Estas evidencias sirven como insumo para la ficha de rediseño argumentado del juego.</p>
+    </div>
+    <div class="card">
+     <h3>Llevar tu registro</h3>
+     <p>Copia el registro completo, con variables, resultados, valoraciones y notas, para pegarlo en tu ficha o en el foro.</p>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="f-copy" type="button">Copiar registro</button>
+      <button class="btn ghost" id="f-clear" type="button">Borrar registro</button>
+     </div>
+     <textarea id="f-out" rows="6" readonly style="margin-top:10px;display:none" aria-label="Registro en texto"></textarea>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="band">
+ <div class="wrap">
+  <h3>Para profundizar</h3>
+  <ul>
+   <li>Engelstein, G., &amp; Shalev, I. (2022). <em>Building blocks of tabletop game design</em> (2.ª ed.). CRC Press.</li>
+   <li>Hunicke, R., LeBlanc, M., &amp; Zubek, R. (2004). <em>MDA: A formal approach to game design and game research</em>. <a href="https://users.cs.northwestern.edu/~hunicke/MDA.pdf">Texto de acceso abierto</a>.</li>
+   <li>Borrás-Gené, O. (2022). <em>Introducción a la gamificación o ludificación (en educación)</em>. Universidad Rey Juan Carlos. <a href="https://burjcdigital.urjc.es/handle/10115/20346">Repositorio institucional</a>.</li>
+   <li>BoardGameGeek. <a href="https://boardgamegeek.com/browse/boardgamemechanic">Glosario de mecánicas</a>.</li>
+  </ul>
+  <p>Juegos donde puedes ver estas mecánicas en su versión completa: Sushi Go! y 7 Wonders (draft), Agricola (colocación de trabajadores), Splendor y Wingspan (gestión de recursos y construcción de motor).</p>
+  <p>Las minisimulaciones son originales y simplificadas: no reproducen componentes, ilustraciones ni reglas completas de juegos comerciales. El registro se guarda solo en este navegador. Recurso elaborado por Nicolás Espinoza González para la Especialización en Juego y Aprendizaje.</p>
+ </div>
+</footer>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div><h3 id="dlg-t">¿Borrar todo el registro?</h3><p>Se eliminarán todas las partidas guardadas, sus valoraciones y notas en este navegador.</p><div class="row"><button class="btn ghost" id="dlg-no" type="button">Cancelar</button><button class="btn" id="dlg-yes" type="button">Borrar</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const PL=[{n:'Tú',c:'var(--coral)'},{n:'Bot Ámbar',c:'var(--sun)'},{n:'Bot Índigo',c:'var(--blue)'}];
+const KEY='labmec-v1';
+const now=()=>new Date().toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'});
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2200)};
+
+const DEFV={draft:{info:'abierta',rival:'codicioso',mano:'6'},trab:{esp:'exclusivos',trab:'2',ini:'plaza'},rec:{azar:'si',esc:'3',vic:'puntos'}};
+const VDEF={
+ draft:[{k:'info',l:'Información',o:[['abierta','Abierta'],['oculta','Oculta']]},{k:'rival',l:'Comportamiento rival',o:[['codicioso','Codicioso'],['bloqueador','Bloqueador']]},{k:'mano',l:'Tamaño de la mano',o:[['4','4 fichas'],['6','6 fichas'],['8','8 fichas']]}],
+ trab:[{k:'esp',l:'Espacios de acción',o:[['exclusivos','Exclusivos'],['compartidos','Compartidos']]},{k:'trab',l:'Trabajadores por jugador',o:[['2','2'],['3','3']]},{k:'ini',l:'Orden de turno',o:[['plaza','Lo gana la Plaza'],['rota','Rota cada ronda']]}],
+ rec:[{k:'azar',l:'Eventos al azar',o:[['si','Sí'],['no','No']]},{k:'esc',l:'Ingreso base por turno',o:[['3','3 de energía'],['2','2 de energía (escasez)']]},{k:'vic',l:'Condición de victoria',o:[['puntos','Más puntos en 7 turnos'],['carrera','Primero en llegar a 12']]}]
+};
+const MNAME={draft:'Draft',trab:'Colocación de trabajadores',rec:'Gestión de recursos'};
+const vlabel=(m,k,v)=>{const d=VDEF[m].find(x=>x.k===k);return d.l+': '+d.o.find(o=>o[0]===v)[1]};
+
+let S={records:[],vars:JSON.parse(JSON.stringify(DEFV)),seq:1,sel:null,a:null,b:null};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.records)){S.records=d.records;S.seq=d.seq||d.records.length+1;if(d.vars)for(const m in DEFV)S.vars[m]=Object.assign({},DEFV[m],d.vars[m]||{})}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({records:S.records,vars:S.vars,seq:S.seq}))}catch(e){}};
+
+function saveRecord(mech,res){
+ const r={id:S.seq++,mech,vars:Object.assign({},S.vars[mech]),ts:now(),rate:{},note:'',...res};
+ const prev=S.records[S.records.length-1];S.records.push(r);S.sel=r.id;S.b=r.id;S.a=prev?prev.id:r.id;store();renderRefl();
+ return r;
+}
+
+function renderVars(m,el,restart){
+ el.innerHTML=VDEF[m].map(d=>`<div class="var"><span id="lb-${m}-${d.k}">${d.l}</span><div class="seg" role="group" aria-labelledby="lb-${m}-${d.k}">${d.o.map(o=>`<button type="button" id="v-${m}-${d.k}-${o[0]}" data-k="${d.k}" data-v="${o[0]}" aria-pressed="${S.vars[m][d.k]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
+ el.onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;if(S.vars[m][b.dataset.k]===b.dataset.v)return;S.vars[m][b.dataset.k]=b.dataset.v;store();renderVars(m,el,restart);restart();toast('Nueva partida con la variable cambiada')};
+}
+const logEl=(id,arr)=>{const el=$(id);el.innerHTML=arr.length?arr.map(x=>`<li>${x}</li>`).join(''):'<li class="empty">Aún no hay decisiones en esta partida.</li>';el.scrollTop=el.scrollHeight};
+
+/* ---------- DRAFT ---------- */
+const SH={ci:'Círculo',tr:'Triángulo',cu:'Cuadrado',he:'Hexágono'};
+const SHC={ci:'var(--coral)',tr:'var(--sun)',cu:'var(--teal2)',he:'var(--blue)'};
+const svg=(k,s=44)=>{const c=SHC[k];const f=`style="fill:${c}"`;const p={ci:`<circle cx="22" cy="22" r="17" ${f}/>`,tr:`<polygon points="22,4 40,38 4,38" ${f}/>`,cu:`<rect x="6" y="6" width="32" height="32" rx="4" ${f}/>`,he:`<polygon points="22,3 39,12.5 39,31.5 22,41 5,31.5 5,12.5" ${f}/>`}[k];return `<svg width="${s}" height="${s}" viewBox="0 0 44 44" aria-hidden="true">${p}</svg>`};
+const CI=[0,1,3,6,10];
+const base=c=>({ci:CI[Math.min(c.ci,4)],tr:Math.floor(c.tr/2)*5,cu:c.cu*2});
+const sum=o=>o.ci+o.tr+o.cu;
+function hexPts(cols){const h=cols.map(c=>c.he),pts=[0,0,0],mx=Math.max(...h);if(mx<=0)return pts;const f=h.map((v,i)=>v===mx?i:-1).filter(i=>i>=0);f.forEach(i=>pts[i]=Math.floor(6/f.length));if(f.length===1){const rest=h.filter((v,i)=>i!==f[0]),sc=Math.max(...rest);if(sc>0){const s=h.map((v,i)=>v===sc&&i!==f[0]?i:-1).filter(i=>i>=0);s.forEach(i=>pts[i]=Math.floor(3/s.length))}}return pts}
+function mval(cols,p,k){const c=cols[p];if(k==='he'){const o=Math.max(...cols.filter((x,i)=>i!==p).map(x=>x.he));return c.he+1>o?4:c.he+1===o?3:1}if(k==='tr')return c.tr%2===1?5:2;const n={...c};n[k]++;return sum(base(n))-sum(base(c))}
+let D;
+function dNew(){
+ const v=S.vars.draft,n=+v.mano;
+ const deck=shuffle([...Array(10).fill('ci'),...Array(10).fill('tr'),...Array(9).fill('cu'),...Array(7).fill('he')]);
+ D={n,pick:1,hands:[0,1,2].map(i=>deck.slice(i*n,(i+1)*n)),cols:[0,1,2].map(()=>({ci:0,tr:0,cu:0,he:0})),log:[],done:false,res:null};
+ dRender();
+}
+function botPick(p){
+ const h=D.hands[p],v=S.vars.draft;let best=0,bv=-1;
+ h.forEach((k,i)=>{let val=mval(D.cols,p,k);if(v.rival==='bloqueador'){const you=mval(D.cols,0,k);val=Math.max(val,you*0.95)}val+=Math.random()*0.5;if(val>bv){bv=val;best=i}});
+ return best;
+}
+function dPick(i){
+ if(D.done)return;
+ const v=S.vars.draft,picks=[i,botPick(1),botPick(2)],got=picks.map((x,p)=>D.hands[p][x]);
+ const you=got[0],gain=mval(D.cols,0,you);
+ got.forEach((k,p)=>{D.cols[p][k]++;D.hands[p].splice(picks[p],1)});
+ const left=D.hands[0].length;
+ let m=`<b>Elección ${D.pick}:</b> tomaste ${SH[you]} (valor estimado +${gain}).`;
+ if(left)m+=` Pasaste ${left} ficha${left>1?'s':''} a Bot Ámbar: ${D.hands[0].map(k=>SH[k]).join(', ')}.`;
+ if(v.info==='abierta')m+=` Ámbar tomó ${SH[got[1]]}; Índigo tomó ${SH[got[2]]}.`;
+ D.log.push(m);
+ D.hands=[D.hands[2],D.hands[0],D.hands[1]];
+ D.pick++;
+ if(!D.hands[0].length){
+  D.done=true;const hx=hexPts(D.cols);const tot=D.cols.map((c,p)=>sum(base(c))+hx[p]);
+  const mx=Math.max(...tot),w=tot.map((t,p)=>t===mx?PL[p].n:null).filter(Boolean);
+  D.res={tot,hx,w};
+  D.log.push(`<b>Fin:</b> ${tot.map((t,p)=>PL[p].n+' '+t).join(' · ')}. Gana ${w.join(' y ')}.`);
+  saveRecord('draft',{you:tot[0],line:tot.map((t,p)=>PL[p].n+' '+t).join(' · '),winner:w.join(' y '),decisions:D.n});
+ }
+ dRender();
+}
+function dRender(){
+ const v=S.vars.draft;
+ $('#d-rules').innerHTML=[`Cada jugador recibe ${v.mano} fichas. En cada elección tomas una y pasas el resto al jugador de tu izquierda.`,`Círculos: 1, 3, 6 o 10 puntos según tengas 1, 2, 3 o 4 o más.`,`Triángulos: 5 puntos por cada par. Uno suelto vale 0.`,`Cuadrados: 2 puntos cada uno.`,`Hexágonos: quien tenga más gana 6 puntos; el segundo, 3.`,v.info==='abierta'?'Información abierta: ves las colecciones y las elecciones de los rivales.':'Información oculta: solo ves tu mano y tu colección hasta el final.',v.rival==='bloqueador'?'Rivales bloqueadores: a veces toman la ficha que más te sirve a ti.':'Rivales codiciosos: cada bot toma la ficha que más le sirve.'].map(x=>`<li>${x}</li>`).join('');
+ const hx=hexPts(D.cols);
+ const pl=D.cols.map((c,p)=>{const show=p===0||v.info==='abierta'||D.done;const pts=show?sum(base(c))+(D.done?D.res.hx[p]:0):null;
+  return `<div class="pl" style="--c:${PL[p].c}"><h4>${PL[p].n}</h4><div class="chips">${show?Object.keys(SH).map(k=>c[k]?`<span title="${SH[k]}">${svg(k,22)}×${c[k]}</span>`:'').join(' ')||'<span class="empty">Sin fichas</span>':`<span class="empty">${D.pick-1} fichas ocultas</span>`}</div><div class="big">${show?pts:'?'}</div><small class="note">${show?(D.done?'puntos finales':'puntos sin contar hexágonos'):'puntos ocultos'}</small></div>`}).join('');
+ let top;
+ if(D.done){
+  const r=D.res;
+  top=`<div class="final"><h3>Partida terminada: gana ${esc(r.w.join(' y '))}</h3><p>${r.tot.map((t,p)=>`${PL[p].n}: ${t} puntos (hexágonos +${r.hx[p]})`).join('<br>')}</p><p>La partida quedó en el registro. Valórala en la pestaña 4 o cambia una variable y juega otra vez.</p><button class="btn" id="d-again" type="button">Jugar otra vez</button></div>`;
+ }else{
+  top=`<div class="status"><span class="pill">Elección ${D.pick} de ${D.n}</span><span class="pill">La mano que pasas va a Bot Ámbar</span><span class="pill">Recibes la de Bot Índigo</span></div><h3>Tu mano: elige una ficha</h3><div class="hand">${D.hands[0].map((k,i)=>`<button type="button" class="tile" id="d-c${i}" data-i="${i}">${svg(k)}<span>${SH[k]}</span><small>valor estimado +${mval(D.cols,0,k)}</small></button>`).join('')}</div>`;
+ }
+ $('#d-board').innerHTML=top+`<div class="players">${pl}</div>`;
+ $('#d-board').querySelectorAll('.tile').forEach(b=>b.onclick=()=>dPick(+b.dataset.i));
+ const ag=$('#d-again');if(ag)ag.onclick=dNew;
+ logEl('#d-log',D.log);
+}
+
+/* ---------- TRABAJADORES ---------- */
+const SP=[
+ {id:'bosque',n:'Bosque',d:'Recibes 2 de madera.',cost:{},g:{m:2}},
+ {id:'cantera',n:'Cantera',d:'Recibes 2 de piedra.',cost:{},g:{p:2}},
+ {id:'mercado',n:'Mercado',d:'Recibes 1 de madera y 1 de piedra.',cost:{},g:{m:1,p:1}},
+ {id:'taller',n:'Taller',d:'Pagas 2 de madera y 1 de piedra. Ganas 4 puntos.',cost:{m:2,p:1},g:{pts:4}},
+ {id:'obra',n:'Obra mayor',d:'Pagas 1 de madera y 3 de piedra. Ganas 6 puntos.',cost:{m:1,p:3},g:{pts:6}},
+ {id:'plaza',n:'Plaza',d:'',cost:{},g:{pts:1}},
+ {id:'jornal',n:'Jornal',d:'Recibes 1 de madera. Este espacio nunca se bloquea.',cost:{},g:{m:1},open:true}
+];
+const afford=(r,c)=>(r.m>=(c.m||0))&&(r.p>=(c.p||0));
+let W;
+function wNew(){
+ const v=S.vars.trab,n=+v.trab;
+ W={round:1,R:4,n,order:[0,1,2],ti:0,left:[n,n,n],occ:{},res:[0,1,2].map(()=>({m:0,p:0,pts:0})),next:null,log:[],done:false,dec:0,lost:[0,0,0],hist:[[],[],[]]};
+ SP.forEach(s=>W.occ[s.id]=[]);
+ wAdvance();
+}
+const wOpen=(p,s)=>{const v=S.vars.trab;if(!s.open&&v.esp==='exclusivos'&&W.occ[s.id].length)return false;return afford(W.res[p],s.cost)};
+const wCur=()=>{for(let k=0;k<3;k++){const p=W.order[(W.ti+k)%3];if(W.left[p]>0)return p}return -1};
+function wPlace(p,s){
+ const r=W.res[p];r.m-=s.cost.m||0;r.p-=s.cost.p||0;r.m+=s.g.m||0;r.p+=s.g.p||0;r.pts+=s.g.pts||0;
+ W.occ[s.id].push(p);W.left[p]--;
+ if(s.id==='plaza'&&S.vars.trab.ini==='plaza'&&W.next===null)W.next=p;
+ W.log.push(`<b>Ronda ${W.round}:</b> ${PL[p].n} ${p===0?'ocupaste':'ocupó'} ${s.n}.${W.occ[s.id].length>1&&!s.open?' Espacio compartido.':''}`);
+}
+function wRest(p){W.left[p]--;W.lost[p]++;W.log.push(`<b>Ronda ${W.round}:</b> ${PL[p].n} no ${p===0?'tenías':'tenía'} espacio disponible y el trabajador descansa.`)}
+function botVal(p,s){const r=W.res[p];if(!wOpen(p,s))return -1;let v;
+ if(s.id==='jornal')v=0.9;else if(s.id==='obra')v=6.5;else if(s.id==='taller')v=4.6;else if(s.id==='plaza')v=S.vars.trab.ini==='plaza'?(W.next===null&&W.order[0]!==p?2.6:1.2):1.2;
+ else if(s.id==='bosque')v=r.m<2?3.2:1.6;else if(s.id==='cantera')v=r.p<3?3.4:1.6;else v=2.6;
+ return v+Math.random()*0.7}
+function wStep(){
+ W.ti++;
+ if(W.left.every(x=>x===0)){
+  W.res.forEach((r,p)=>W.hist[p].push(r.pts));
+  if(W.round===W.R){wEnd();return}
+  W.round++;W.left=[W.n,W.n,W.n];SP.forEach(s=>W.occ[s.id]=[]);
+  if(S.vars.trab.ini==='plaza'&&W.next!==null){const f=W.next;W.order=[f,(f+1)%3,(f+2)%3]}else{W.order=[...W.order.slice(1),W.order[0]]}
+  W.next=null;W.ti=0;
+  W.log.push(`<b>Ronda ${W.round}:</b> empieza ${PL[W.order[0]].n}.`);
+ }
+}
+function wAdvance(){
+ let guard=0;
+ while(!W.done&&guard++<60){
+  const p=wCur();if(p===-1){W.ti=0;continue}
+  // align ti to p
+  while(W.order[W.ti%3]!==p)W.ti++;
+  if(p===0){if(SP.some(s=>wOpen(0,s)))break;wRest(0);wStep();continue}
+  let best=null,bv=-1;SP.forEach(s=>{const v=botVal(p,s);if(v>bv){bv=v;best=s}});
+  if(best)wPlace(p,best);else wRest(p);
+  wStep();
+ }
+ wRender();
+}
+function wClick(id){if(W.done||wCur()!==0)return;const s=SP.find(x=>x.id===id);if(!wOpen(0,s))return;W.dec++;wPlace(0,s);wStep();wAdvance()}
+function wEnd(){
+ W.done=true;const tot=W.res.map(r=>r.pts),mx=Math.max(...tot),w=tot.map((t,p)=>t===mx?PL[p].n:null).filter(Boolean);
+ W.win=w;W.log.push(`<b>Fin:</b> ${tot.map((t,p)=>PL[p].n+' '+t).join(' · ')}. Gana ${w.join(' y ')}.`);
+ saveRecord('trab',{you:tot[0],line:tot.map((t,p)=>PL[p].n+' '+t).join(' · '),winner:w.join(' y '),decisions:W.dec});
+}
+function wRender(){
+ const v=S.vars.trab;SP[5].d=v.ini==='plaza'?'Ganas 1 punto y empiezas la próxima ronda.':'Ganas 1 punto.';
+ $('#w-rules').innerHTML=[`Se juegan 4 rondas. Cada jugador tiene ${v.trab} trabajadores por ronda y los coloca de a uno, por turnos.`,`Al ocupar un espacio, haces su acción de inmediato si puedes pagarla.`,v.esp==='exclusivos'?'Espacios exclusivos: un espacio ocupado queda bloqueado para los demás durante la ronda.':'Espacios compartidos: varios jugadores pueden usar el mismo espacio.',v.ini==='plaza'?'El primero que ocupa la Plaza empieza la ronda siguiente.':'El primer jugador rota en cada ronda.','El Jornal siempre está disponible: es el espacio de respaldo cuando los demás están bloqueados o no puedes pagarlos.','Gana quien tenga más puntos al final.'].map(x=>`<li>${x}</li>`).join('');
+ const cur=W.done?-1:wCur();
+ const spaces=SP.map(s=>{const ok=!W.done&&cur===0&&wOpen(0,s),blk=!s.open&&v.esp==='exclusivos'&&W.occ[s.id].length;return `<button type="button" class="space${blk?' blk':''}${s.open?' wide':''}" id="w-${s.id}" data-id="${s.id}" ${ok?'':'disabled'}><b>${s.n}</b><small>${s.d}</small><span class="meeples">${W.occ[s.id].map(p=>`<i class="mp" style="--c:${PL[p].c}" title="${PL[p].n}"></i>`).join('')}</span></button>`}).join('');
+ const pl=W.res.map((r,p)=>`<div class="pl" style="--c:${PL[p].c}"><h4>${PL[p].n}</h4><div class="res"><span>Madera ${r.m}</span><span>Piedra ${r.p}</span></div><div class="big">${r.pts}</div><small class="note">puntos · trabajadores ${W.done?0:W.left[p]}${W.lost[p]?' · descansos '+W.lost[p]:''}</small></div>`).join('');
+ let top;
+ if(W.done){top=`<div class="final"><h3>Partida terminada: gana ${esc(W.win.join(' y '))}</h3><p>${W.res.map((r,p)=>`${PL[p].n}: ${r.pts} puntos${W.lost[p]?`, ${W.lost[p]} trabajador${W.lost[p]>1?'es':''} sin espacio`:''}`).join('<br>')}</p><p>La partida quedó en el registro. Valórala en la pestaña 4 o cambia una variable y juega otra vez.</p><button class="btn" id="w-again" type="button">Jugar otra vez</button></div>`}
+ else top=`<div class="status"><span class="pill">Ronda ${W.round} de ${W.R}</span><span class="pill">Orden: ${W.order.map(p=>PL[p].n).join(' → ')}</span><span class="pill">Tu turno: coloca un trabajador</span></div>`;
+ $('#w-board').innerHTML=(W.done?'':top)+`<div class="spaces">${spaces}</div><div class="players">${pl}</div>`+(W.done?top:'');
+ $('#w-board').querySelectorAll('.space').forEach(b=>b.onclick=()=>wClick(b.dataset.id));
+ const ag=$('#w-again');if(ag)ag.onclick=wNew;
+ logEl('#w-log',W.log);
+}
+
+/* ---------- RECURSOS ---------- */
+const EV=[{n:'Buena cosecha',d:'Recibes 2 de energía extra este turno.',e:2},{n:'Sequía',d:'Recibes 1 de energía menos este turno.',e:-1},{n:'Mantención',d:'Pagas 1 de energía por cada 2 talleres.',mt:1},{n:'Feria',d:'Las obras pequeñas dan 1 punto extra este turno.',fe:1},{n:'Calma',d:'Sin efecto.'}];
+const NOEV={n:'Sin evento',d:'Los eventos al azar están desactivados.'};
+const CAP=10,T=7,GOAL=12;
+const RB=[{n:'Tú',c:'var(--coral)'},{n:'Bot Motor',c:'var(--teal2)'},{n:'Bot Inmediato',c:'var(--blue)'}];
+let R;
+const tCost=p=>3+p.tall;
+function rNew(){
+ const v=S.vars.rec;
+ R={turn:0,ev:Array.from({length:T},()=>v.azar==='si'?EV[rnd(EV.length)]:NOEV),p:[0,1,2].map(()=>({e:0,tall:0,pts:0,at:null,h:[],lost:0})),log:[],done:false,dec:0};
+ rStart();rRender();
+}
+function income(p,ev){const v=S.vars.rec;let inc=+v.esc+p.tall+(ev.e||0);p.e+=Math.max(0,inc);if(ev.mt){const c=Math.min(p.e,Math.floor(p.tall/2));p.e-=c}if(p.e>CAP){p.lost+=p.e-CAP;p.e=CAP}return inc}
+function rStart(){R.turn++;const ev=R.ev[R.turn-1];R.p.forEach(p=>income(p,ev));R.log.push(`<b>Turno ${R.turn}:</b> ${ev.n}. Tienes ${R.p[0].e} de energía.`)}
+function doAct(p,a,ev){
+ if(a==='taller'){p.e-=tCost(p);p.tall++}
+ else if(a==='peq'){p.e-=4;p.pts+=3+(ev.fe||0)}
+ else if(a==='gra'){p.e-=7;p.pts+=6}
+}
+const canAct=(p,a)=>a==='taller'?p.e>=tCost(p):a==='peq'?p.e>=4:a==='gra'?p.e>=7:true;
+function botAct(i,p){const left=T-R.turn;
+ if(i===1){if(R.turn<=3&&canAct(p,'taller'))return 'taller';if(canAct(p,'gra'))return 'gra';if(canAct(p,'peq')&&(left<=1||p.e+3+p.tall<7))return 'peq';return 'guardar'}
+ if(canAct(p,'gra'))return 'gra';if(canAct(p,'peq'))return 'peq';return 'guardar'}
+const ANAME={taller:'construir un taller',peq:'hacer una obra pequeña',gra:'hacer una obra grande',guardar:'guardar energía'};
+function rEndTurn(){
+ const ev=R.ev[R.turn-1],v=S.vars.rec;
+ R.p.forEach(p=>{p.h.push(p.pts);if(p.at===null&&p.pts>=GOAL)p.at=R.turn});
+ if(R.turn>=T||(v.vic==='carrera'&&R.p[0].at!==null)){
+  // simulate bots to the end if race ended early
+  while(R.turn<T){R.turn++;const e2=R.ev[R.turn-1];[1,2].forEach(i=>{const p=R.p[i];income(p,e2);doAct(p,botAct(i,p),e2);p.h.push(p.pts);if(p.at===null&&p.pts>=GOAL)p.at=R.turn})}
+  rEnd();return}
+ rStart();
+}
+function rClick(a){
+ if(R.done)return;const me=R.p[0],ev=R.ev[R.turn-1];if(!canAct(me,a))return;
+ R.dec++;doAct(me,a,ev);
+ const b1=botAct(1,R.p[1]);doAct(R.p[1],b1,ev);const b2=botAct(2,R.p[2]);doAct(R.p[2],b2,ev);
+ R.log.push(`<b>Turno ${R.turn}:</b> decidiste ${ANAME[a]}. Motor eligió ${ANAME[b1]}; Inmediato eligió ${ANAME[b2]}.`);
+ rEndTurn();rRender();
+}
+function rEnd(){
+ R.done=true;const v=S.vars.rec;let w,line;
+ if(v.vic==='carrera'){const at=R.p.map(p=>p.at===null?99:p.at),mn=Math.min(...at);w=mn===99?['nadie']:R.p.map((p,i)=>at[i]===mn?RB[i].n:null).filter(Boolean);line=R.p.map((p,i)=>`${RB[i].n} ${p.at===null?'no llegó a 12':'llegó en el turno '+p.at}`).join(' · ')}
+ else{const t=R.p.map(p=>p.pts),mx=Math.max(...t);w=R.p.map((p,i)=>t[i]===mx?RB[i].n:null).filter(Boolean);line=R.p.map((p,i)=>RB[i].n+' '+p.pts).join(' · ')}
+ R.win=w;R.line=line;R.log.push(`<b>Fin:</b> ${line}. Gana ${w.join(' y ')}.`);
+ saveRecord('rec',{you:R.p[0].pts,line,winner:w.join(' y '),decisions:R.dec});
+}
+function rRender(){
+ const v=S.vars.rec,me=R.p[0],ev=R.ev[R.turn-1];
+ $('#r-rules').innerHTML=[`Se juegan ${T} turnos. Al inicio de cada turno recibes ${v.esc} de energía más 1 por cada taller que tengas.`,`En cada turno eliges una sola acción.`,`Taller: cuesta 3 y sube 1 cada vez que construyes otro. Produce 1 de energía por turno desde el siguiente.`,`Obra pequeña: cuesta 4 y da 3 puntos. Obra grande: cuesta 7 y da 6 puntos.`,`Puedes guardar hasta ${CAP} de energía; lo que sobra se pierde.`,v.azar==='si'?'Cada turno se revela un evento al azar que afecta a todos por igual.':'Sin eventos: el sistema es completamente predecible.',v.vic==='puntos'?'Gana quien tenga más puntos al final del turno 7.':`Gana quien llegue primero a ${GOAL} puntos.`].map(x=>`<li>${x}</li>`).join('');
+ const mxp=Math.max(GOAL,...R.p.map(p=>p.pts));
+ const pl=R.p.map((p,i)=>`<div class="pl" style="--c:${RB[i].c}"><h4>${RB[i].n}</h4><small class="note">${i===1?'Construye talleres al principio':i===2?'Nunca construye talleres':'Tu estrategia'}</small><div class="big">${p.pts}</div><small class="note">puntos · energía ${p.e} · talleres ${p.tall}${p.lost?' · perdida '+p.lost:''}</small><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,p.e/CAP*100)}%"></i></div><div class="spark" aria-label="Puntos por turno">${Array.from({length:T},(_,k)=>`<i style="height:${p.h[k]!==undefined?Math.max(4,p.h[k]/mxp*100):0}%"></i>`).join('')}</div></div>`).join('');
+ const acts=[['taller','Construir taller',`Cuesta ${tCost(me)}. +1 de energía por turno.`],['peq','Obra pequeña',`Cuesta 4. Da ${3+(ev&&ev.fe?1:0)} puntos.`],['gra','Obra grande','Cuesta 7. Da 6 puntos.'],['guardar','Guardar energía','No gastas nada este turno.']];
+ let top;
+ if(R.done)top=`<div class="final"><h3>Partida terminada: gana ${esc(R.win.join(' y '))}</h3><p>${esc(R.line)}</p><p>Compara tu curva de puntos con la de los dos bots: muestra la tensión entre el beneficio inmediato y el futuro. La partida quedó en el registro.</p><button class="btn" id="r-again" type="button">Jugar otra vez</button></div>`;
+ else top=`<div class="status"><span class="pill">Turno ${R.turn} de ${T}</span><span class="pill">Energía ${me.e} de ${CAP}</span><span class="pill">Producción ${+v.esc+me.tall} por turno</span></div><div class="event"><div><b>Evento: ${ev.n}</b><br><small>${ev.d}</small></div></div><h3>Elige una acción</h3><div class="acts">${acts.map(a=>`<button type="button" class="act" id="r-${a[0]}" data-a="${a[0]}" ${canAct(me,a[0])?'':'disabled'}><b>${a[1]}</b><small>${a[2]}</small></button>`).join('')}</div>`;
+ $('#r-board').innerHTML=(R.done?'':top)+`<div class="players">${pl}</div>`+(R.done?top:'');
+ $('#r-board').querySelectorAll('.act').forEach(b=>b.onclick=()=>rClick(b.dataset.a));
+ const ag=$('#r-again');if(ag)ag.onclick=rNew;
+ logEl('#r-log',R.log);
+}
+
+/* ---------- REFLEXION ---------- */
+const DIMS=[['interaccion','Interacción','Cuánto afectan tus decisiones a los otros y las suyas a ti.'],['tension','Tensión','Presión o incertidumbre al decidir; sensación de que algo se puede perder.'],['equilibrio','Equilibrio','Qué tan parejas se sienten las opciones y las posibilidades de ganar.'],['azar','Azar','Cuánto depende el resultado de factores que no controlas.'],['informacion','Información','Cuánto sabes del estado del juego y de los otros: perfecta o imperfecta.'],['estrategia','Estrategia','Cuánto pesa planificar varios turnos frente a reaccionar.']];
+const rName=r=>`#${r.id} ${MNAME[r.mech]} · ${r.ts}`;
+const vShort=r=>Object.keys(r.vars).map(k=>vlabel(r.mech,k,r.vars[k])).join(' · ');
+function opts(sel){return S.records.length?S.records.map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(rName(r))}</option>`).join(''):'<option value="">Aún no hay partidas</option>'}
+function renderRefl(){
+ const R2=S.records;
+ $('#f-table').innerHTML=R2.length?`<table class="stack"><thead><tr><th>Partida</th><th>Variables</th><th>Resultado</th><th>Decisiones</th><th></th></tr></thead><tbody>${R2.map(r=>`<tr><td>${esc(rName(r))}</td><td>${esc(vShort(r))}</td><td>${esc(r.line)}. Gana ${esc(r.winner)}.</td><td>${r.decisions}</td><td><button type="button" class="btn ghost" data-del="${r.id}" aria-label="Eliminar partida ${r.id}">Eliminar</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Juega y termina una partida en cualquiera de las tres minisimulaciones; aparecerá aquí con sus variables y resultado.</p>';
+ $('#f-table').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;S.records=S.records.filter(r=>r.id!==id);store();renderRefl();toast('Partida eliminada')});
+ if(!R2.find(r=>r.id===S.sel))S.sel=R2.length?R2[R2.length-1].id:null;
+ if(!R2.find(r=>r.id===S.a))S.a=R2.length>1?R2[R2.length-2].id:(R2[0]||{}).id;
+ if(!R2.find(r=>r.id===S.b))S.b=R2.length?R2[R2.length-1].id:null;
+ $('#f-sel').innerHTML=opts(S.sel);$('#f-a').innerHTML=opts(S.a);$('#f-b').innerHTML=opts(S.b);
+ const cur=R2.find(r=>r.id===S.sel);
+ $('#f-dims').innerHTML=cur?DIMS.map(d=>`<div class="dim"><b id="dl-${d[0]}">${d[1]}</b><div class="rate" role="group" aria-labelledby="dl-${d[0]}">${[1,2,3,4,5].map(n=>`<button type="button" id="rt-${d[0]}-${n}" data-d="${d[0]}" data-n="${n}" aria-pressed="${cur.rate[d[0]]===n}" aria-label="${d[1]} ${n} de 5">${n}</button>`).join('')}</div><p>${d[2]}</p></div>`).join(''):'<p class="empty">Cuando termines una partida podrás valorarla aquí, de 1 (muy poco) a 5 (mucho).</p>';
+ $('#f-note').value=cur?cur.note:'';$('#f-note').disabled=!cur;
+ renderCmp();
+}
+function renderCmp(){
+ const a=S.records.find(r=>r.id===S.a),b=S.records.find(r=>r.id===S.b);
+ if(!a||!b||a===b){$('#f-cmp').innerHTML='<p class="empty" style="margin-top:12px">Elige dos partidas distintas para compararlas. Lo más revelador es comparar la misma mecánica cambiando una sola variable.</p>';return}
+ let diff;
+ if(a.mech!==b.mech)diff=`<p style="margin-top:12px">Mecánicas distintas: ${MNAME[a.mech]} frente a ${MNAME[b.mech]}. Observa qué dimensiones dependen de la mecánica misma.</p>`;
+ else{const ks=Object.keys(a.vars).filter(k=>a.vars[k]!==b.vars[k]);diff=ks.length?`<p style="margin-top:12px"><b>Qué cambió entre A y B</b></p><ul class="diff">${ks.map(k=>{const d=VDEF[a.mech].find(x=>x.k===k);return `<li>${d.l}: ${d.o.find(o=>o[0]===a.vars[k])[1]} → ${d.o.find(o=>o[0]===b.vars[k])[1]}</li>`}).join('')}</ul>`:'<p style="margin-top:12px">Las dos partidas usaron las mismas variables: las diferencias vienen de tus decisiones y del azar.</p>'}
+ const rows=DIMS.map(d=>{const x=a.rate[d[0]]||0,y=b.rate[d[0]]||0;return `<div class="cmprow"><span>${d[1]}</span><div class="bars"><div class="bar" title="A: ${x||'sin valorar'}" style="--c:var(--coral)"><i style="width:${x*20}%"></i></div><div class="bar" title="B: ${y||'sin valorar'}" style="--c:var(--teal2)"><i style="width:${y*20}%"></i></div></div></div>`}).join('');
+ const unr=!Object.keys(a.rate).length||!Object.keys(b.rate).length;
+ $('#f-cmp').innerHTML=diff+`<div class="cmp"><div class="cmprow"><span></span><span class="note" style="margin:0">Barra superior: A · barra inferior: B</span></div>${rows}</div>`+(unr?'<p class="note">Valora ambas partidas para que aparezcan sus barras.</p>':'')+`<p class="note">Resultados. A: ${esc(a.line)}. B: ${esc(b.line)}.</p>`;
+}
+$('#f-sel').onchange=e=>{S.sel=+e.target.value;renderRefl()};
+$('#f-a').onchange=e=>{S.a=+e.target.value;renderCmp()};
+$('#f-b').onchange=e=>{S.b=+e.target.value;renderCmp()};
+$('#f-dims').onclick=e=>{const btn=e.target.closest('button[data-d]');if(!btn)return;const r=S.records.find(x=>x.id===S.sel);if(!r)return;const n=+btn.dataset.n;r.rate[btn.dataset.d]=r.rate[btn.dataset.d]===n?undefined:n;if(r.rate[btn.dataset.d]===undefined)delete r.rate[btn.dataset.d];store();renderRefl()};
+$('#f-note').oninput=e=>{const r=S.records.find(x=>x.id===S.sel);if(r){r.note=e.target.value;store()}};
+function asText(){
+ if(!S.records.length)return 'Laboratorio de mecánicas: aún no hay partidas registradas.';
+ return 'Laboratorio de mecánicas · Registro de partidas\n\n'+S.records.map(r=>{const rt=DIMS.filter(d=>r.rate[d[0]]).map(d=>`${d[1]} ${r.rate[d[0]]}/5`).join(', ');return `${rName(r)}\nVariables: ${vShort(r)}\nResultado: ${r.line}. Gana ${r.winner}.\nDecisiones tomadas: ${r.decisions}\nValoración: ${rt||'sin valorar'}\nNotas: ${r.note||'sin notas'}`}).join('\n\n');
+}
+$('#f-copy').onclick=async()=>{const t=asText(),o=$('#f-out');o.value=t;try{await navigator.clipboard.writeText(t);toast('Registro copiado')}catch(e){o.style.display='block';o.focus();o.select();toast('Selecciona el texto y cópialo')}};
+const dlg=$('#dlg');
+$('#f-clear').onclick=()=>{dlg.style.display='flex';$('#dlg-no').focus()};
+$('#dlg-no').onclick=()=>dlg.style.display='none';
+$('#dlg-yes').onclick=()=>{S.records=[];store();dlg.style.display='none';renderRefl();toast('Registro borrado')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dlg.style.display='none'});
+
+/* ---------- ROUTING ---------- */
+const TABS=['draft','trabajadores','recursos','reflexion'];
+function route(){const h=location.hash.slice(1),t=TABS.includes(h)?h:'draft';TABS.forEach(x=>{$('#s-'+x).classList.toggle('on',x===t);const a=document.querySelector(`nav a[data-t="${x}"]`);if(x===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(t==='reflexion')renderRefl()}
+window.addEventListener('hashchange',route);
+
+renderVars('draft',$('#d-vars'),dNew);renderVars('trab',$('#w-vars'),wNew);renderVars('rec',$('#r-vars'),rNew);
+dNew();wNew();rNew();renderRefl();route();
+try{window.claude?.hot?.snapshot?.(()=>({records:S.records,vars:S.vars,seq:S.seq}))}catch(e){}
+}
+</script>
+</body>
+</html>
